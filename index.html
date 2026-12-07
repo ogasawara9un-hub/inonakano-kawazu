@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#DCF0F7">
+<title>井の中の蛙</title>
+<!-- フォント（明朝系）：読み込めない環境では端末の明朝体で表示 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@500;700&family=Shippori+Mincho:wght@500;700&display=swap">
+<style>
+  /* ===== 配色（昼と夕方の2パターン） ===== */
+  :root{
+    --deco:"Kaisei Decol","Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    --body:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    --text:#2F3A2E; --muted:#5E6656; --card:#FFFDF6; --cardLine:#EADFC4;
+    --green:#3F7A2E; --greenDark:#2E5C21; --orange:#F2A65A; --orangeDark:#C97A33;
+  }
+  body[data-theme="day"]{
+    --bg:linear-gradient(180deg,#DCF0F7 0%,#EEF7EC 42%,#FBF7EC 100%);
+    --title:#2F4A2A; --cloud:rgba(255,255,255,.75); --shadow:rgba(63,122,46,.18);
+  }
+  body[data-theme="evening"]{
+    --bg:linear-gradient(180deg,#F5BE95 0%,#F8D9BC 42%,#FBF1E3 100%);
+    --title:#5A3220; --cloud:rgba(255,232,218,.85); --shadow:rgba(160,90,40,.25);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:var(--bg);background-color:#FBF7EC;
+    color:var(--text);font-family:var(--body);line-height:1.6;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation; /* ダブルタップ拡大を防ぐ */
+    min-height:100vh;min-height:100dvh;
+  }
+  /* 画面の高さぴったりに収める（スクロールしない） */
+  html,body{height:100%;overflow:hidden}
+  #app{
+    max-width:480px;margin:0 auto;position:relative;overflow:hidden;
+    padding:max(12px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom));
+    height:100vh;height:100dvh;display:flex;flex-direction:column;
+  }
+  /* ふんわり浮かぶ雲 */
+  .cloud{position:absolute;border-radius:999px;background:var(--cloud);pointer-events:none;animation:drift 14s ease-in-out infinite alternate}
+  .c1{top:16px;right:-30px;width:120px;height:34px}
+  .c2{top:4px;right:28px;width:56px;height:40px;animation-delay:-4s}
+  .c3{top:66px;left:-26px;width:90px;height:26px;animation-delay:-8s}
+  @keyframes drift{from{transform:translateX(0)}to{transform:translateX(-14px)}}
+
+  .screen{display:none;position:relative}
+  .screen.active{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;animation:fade .35s ease}
+  /* 絵の入る枠：残りの高さいっぱいに広がり、中の絵は正方形で収まる */
+  .art-area{flex:1 1 0;min-height:110px;container-type:size;display:flex;align-items:center;justify-content:center}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  h1,h2{font-family:var(--deco);font-weight:700;color:var(--title);margin:0}
+  .card{background:var(--card);border:2px solid var(--cardLine);border-radius:22px;padding:16px 18px;margin:14px 0}
+  .muted{color:var(--muted)}
+
+  /* ===== ボタン（指で押しやすい大きさ） ===== */
+  button{
+    font:inherit;color:inherit;border:none;cursor:pointer;
+    min-height:56px;padding:10px 18px;font-family:var(--deco);font-weight:700;font-size:1.15rem;letter-spacing:.08em;
+    user-select:none;-webkit-user-select:none;
+    transition:transform .08s ease, filter .15s ease, opacity .15s ease, box-shadow .08s ease;
+  }
+  button:hover:not(:disabled){filter:brightness(1.06)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible,input:focus-visible{outline:3px solid #2F6F8F;outline-offset:2px}
+  .btn-main{
+    width:100%;height:64px;border-radius:32px;background:var(--green);color:#fff;font-size:1.3rem;
+    display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 0 var(--greenDark);
+  }
+  .btn-main:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--greenDark)}
+  .btn-main.outline{background:#fff;color:var(--green);border:2px solid var(--green);box-shadow:none;font-size:1.1rem}
+  .btn-answer{
+    width:100%;height:56px;border-radius:28px;background:var(--orange);color:#3A2414;box-shadow:0 4px 0 var(--orangeDark)
+  }
+  .btn-answer:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--orangeDark)}
+  .btn-answer:disabled{box-shadow:none}
+  .btn-sub{width:100%;height:56px;border-radius:28px;background:#fff;color:var(--green);border:2px solid var(--green);margin-top:10px}
+
+  /* ===== タイトル画面 ===== */
+  /* 井戸の絵：枠いっぱいに草地を広げて、余白を作らない */
+  #screenTitle.active{gap:8px}
+  #screenTitle .art-area{display:block;min-height:90px}
+  .title-scene{display:block;width:100%;height:100%;border-radius:24px;box-shadow:0 8px 22px var(--shadow)}
+  .title-name{text-align:center;font-size:2.1rem;letter-spacing:.14em;line-height:1.25}
+  .title-sub{text-align:center;color:var(--muted);margin:-6px 0 0;font-size:.88rem;line-height:1.45}
+  /* 文節ごとのまとまり：この中では改行しない（読みやすい位置で折り返す） */
+  .ph{display:inline-block}
+  .title-sub,.how li,.sound-card{text-wrap:pretty}
+
+  /* 音の案内カード */
+  .sound-card{
+    background:#FFF6E6;border:2px solid #F2C48E;border-radius:22px;padding:10px 14px;
+    display:flex;flex-direction:column;gap:6px;flex:none
+  }
+  .sound-head{display:flex;gap:10px;align-items:flex-start}
+  .sound-head svg{flex:none;margin-top:2px}
+  .sound-title{display:block;font-family:var(--deco);font-weight:700;color:#8A3F1C;font-size:1.02rem;line-height:1.4}
+  .sound-text{display:block;font-size:.82rem;line-height:1.45;color:#4A3A2A}
+  .btn-preview{
+    width:100%;height:46px;min-height:46px;border-radius:24px;background:#fff;color:#8A3F1C;
+    border:2px solid #E59A55;font-size:1rem;display:flex;align-items:center;justify-content:center;gap:8px
+  }
+  .preview-note{text-align:center;font-size:.78rem;color:#6A4520;line-height:1.35;margin-top:-2px}
+  .preview-note:empty{display:none}
+
+  /* あそびかた（常に表示） */
+  .how{margin:0;padding:10px 14px;flex:none}
+  .how-title{display:block;font-family:var(--deco);font-weight:700;color:#3B2E1E;font-size:.95rem}
+  .how ol{margin:.2em 0 0;padding-left:1.3em;font-size:.82rem;line-height:1.45}
+  .how li{margin:.1em 0}
+
+  /* ゲーム画面：トップへ戻るボタン */
+  .btn-home{
+    min-height:44px;height:44px;padding:0 12px;border-radius:22px;background:#fff;color:var(--green);
+    border:2px solid #CFE0C3;font-size:.85rem;letter-spacing:.04em;display:flex;align-items:center;gap:4px;flex:none
+  }
+  /* タイトル画面：小笠原くんの書斎（一覧）へ戻るリンク */
+  .btn-portal{
+    align-self:flex-start;text-decoration:none;font-family:var(--deco);font-weight:700;
+    position:relative;z-index:1
+  }
+  .btn-portal:hover{filter:brightness(1.06)}
+  .btn-portal:focus-visible{outline:3px solid #2F6F8F;outline-offset:2px}
+  .btn-home.confirm{background:#FFF3DC;color:#8A3F1C;border-color:#E59A55}
+
+  /* ===== ゲーム画面 ===== */
+  .header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .header h1{font-size:1.4rem;letter-spacing:.06em;flex:1;text-align:center;white-space:nowrap}
+  .chips{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .chip{border-radius:999px;padding:2px 12px;font-size:.82rem;font-weight:700;white-space:nowrap}
+  .chip.round{background:#fff;color:#2F4A2A}
+  .chip.score{background:#FFF3DC;color:#6A4520}
+  .scene{
+    position:relative;
+    width:34vh;height:34vh;               /* 古いブラウザ向けの予備 */
+    width:min(100cqw,100cqh);height:min(100cqw,100cqh);
+  }
+  .scene canvas{width:100%;height:100%;display:block;border-radius:28px;box-shadow:0 6px 18px var(--shadow)}
+  .croak{
+    position:absolute;top:22%;left:60%;background:#fff;border-radius:16px;padding:3px 12px;
+    font-family:var(--deco);font-weight:700;font-size:1.1rem;color:#2F4A2A;white-space:nowrap;
+    box-shadow:0 2px 6px rgba(11,28,44,.25);opacity:0;transform:translateY(6px) scale(.9);
+    transition:opacity .25s ease, transform .25s ease;pointer-events:none
+  }
+  .croak.show{opacity:1;transform:none}
+  .status{
+    display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:8px 14px;
+    font-weight:700;font-size:.95rem;line-height:1.4;flex:none
+  }
+  .status.error{color:#B0402A}
+  .status svg{flex:none}
+
+  .answer{margin:0;padding:12px 16px 14px;display:flex;flex-direction:column;gap:6px;flex:none}
+  #screenGame .btn-main{height:56px;min-height:56px;flex:none}
+  .answer-head{display:flex;justify-content:space-between;align-items:baseline}
+  .answer label{font-family:var(--deco);font-weight:700;font-size:1.1rem;color:#3B2E1E}
+  .range-note{font-size:.8rem;color:#6E6250}
+  .num-row{display:flex;align-items:center;gap:8px}
+  .num-row button{width:50px;height:48px;min-height:0;flex:none;padding:0;border-radius:16px;background:#F1E7CF;color:#5A4126;font-family:var(--body);font-size:1.6rem}
+  .num-box{flex:1;height:48px;display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--cardLine);border-radius:16px;padding:0 14px}
+  .num-box:focus-within{border-color:#8F8A7E}
+  .num-box input{
+    flex:1;min-width:0;width:100%;border:none;background:transparent;outline:none;text-align:right;
+    font-family:var(--body);font-weight:700;font-size:1.6rem;color:var(--text);font-variant-numeric:tabular-nums
+  }
+  .num-box span{color:#6E6250}
+  input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;margin:0;touch-action:pan-y}
+  input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#CFE9B4,#79B457)}
+  input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#CFE9B4,#79B457)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#FFFDF6;border:4px solid #8F8A7E;margin-top:-10px;box-shadow:0 2px 4px rgba(90,65,38,.25)}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#FFFDF6;border:4px solid #8F8A7E}
+  .range-labels{display:flex;justify-content:space-between;font-size:.78rem;color:#6E6250;margin:-8px 0 2px;line-height:1.3}
+  .btn-answer{height:52px;min-height:52px}
+
+  /* ===== 結果画面 ===== */
+  #screenResult.active,#screenFinal.active{justify-content:center}
+  #screenResult .card,#screenFinal .card{margin:4px 0}
+  .btn-sub{margin-top:0}
+  .result-title{text-align:center;font-size:1.5rem;letter-spacing:.1em}
+  .score-big{text-align:center;font-family:var(--deco);font-weight:700;font-size:3.6rem;color:#B5562C;line-height:1.15}
+  .score-big small{font-size:1.1rem;color:var(--muted);font-family:var(--body)}
+  .score-comment{text-align:center;font-family:var(--deco);font-weight:700;color:var(--title);margin:2px 0 6px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:9px 6px;border-bottom:1px solid var(--cardLine);text-align:right}
+  tr:last-child td{border-bottom:none}
+  th:first-child,td:first-child{text-align:left;color:var(--muted);font-weight:500}
+  th{font-weight:500;color:var(--muted);font-size:.85rem}
+  td b{font-size:1.1rem}
+  .history td:last-child{color:#B5562C;font-weight:700}
+
+  /* ===== 最終結果画面（1画面に収まるよう詰める） ===== */
+  #screenFinal.active{gap:8px}
+  #screenFinal .score-big{font-size:3rem}
+  #screenFinal .score-comment{margin:0}
+  .history-card{padding:4px 14px}
+  .history th,.history td{padding:4px 6px;font-size:.85rem}
+  .rank-form{padding:10px 14px;display:flex;flex-direction:column;gap:6px}
+  .rank-label{font-family:var(--deco);font-weight:700;font-size:.95rem;color:#3B2E1E}
+  .rank-hint{font-family:var(--body);font-weight:500;font-size:.78rem;color:var(--muted)}
+  .rank-row{display:flex;gap:8px}
+  .rank-row input{
+    flex:1;min-width:0;height:46px;border:2px solid var(--cardLine);border-radius:14px;background:#fff;
+    padding:0 12px;font-family:var(--body);font-size:1.05rem;color:var(--text);outline:none
+  }
+  .rank-row input:focus{border-color:#8F8A7E}
+  .btn-rank{height:46px;min-height:46px;padding:0 18px;border-radius:23px;background:var(--orange);color:#3A2414;font-size:1rem;flex:none}
+  .rank-msg{font-size:.8rem;line-height:1.4;color:var(--muted)}
+  .rank-msg:empty{display:none}
+  .rank-msg.error{color:#B0402A}
+  .rank-msg.ok{color:var(--green);font-weight:700}
+  .btn-pair{display:flex;gap:8px}
+  .btn-pair > *{flex:1}
+  #screenFinal .btn-main,#screenFinal .btn-sub{height:50px;min-height:50px;font-size:1.05rem}
+  .btn-x{
+    height:50px;border-radius:25px;background:#111;color:#fff;text-decoration:none;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    font-family:var(--deco);font-weight:700;font-size:1rem;letter-spacing:.04em
+  }
+  .btn-x:focus-visible{outline:3px solid #2F6F8F;outline-offset:2px}
+
+  /* ===== ランキング画面 ===== */
+  #screenRanking.active{gap:10px;padding-top:6px}
+  .rank-sub{font-family:var(--body);font-size:.85rem;color:var(--muted);margin-left:8px;letter-spacing:0}
+  .rank-status{text-align:center;font-size:.88rem;color:var(--muted)}
+  .rank-status:empty{display:none}
+  .rank-list-card{flex:1;min-height:0;overflow-y:auto;margin:0;padding:6px 12px;-webkit-overflow-scrolling:touch}
+  .rank-list{list-style:none;margin:0;padding:0}
+  .rank-list li{
+    display:grid;grid-template-columns:2.4em 1fr auto;align-items:center;gap:8px;
+    padding:7px 4px;border-bottom:1px solid var(--cardLine);font-variant-numeric:tabular-nums
+  }
+  .rank-list li:last-child{border-bottom:none}
+  .rank-no{font-family:var(--deco);font-weight:700;text-align:center;color:var(--muted)}
+  .rank-list li:nth-child(1) .rank-no{color:#C08A1E}
+  .rank-list li:nth-child(2) .rank-no{color:#8A8F96}
+  .rank-list li:nth-child(3) .rank-no{color:#A86E3C}
+  .rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank-score{font-weight:700;color:#B5562C}
+  .rank-list li.me{background:#FFF3DC;border-radius:10px}
+
+  /* 背の低い画面では、タイトル下の一文を省いて絵の場所を確保 */
+  @media (max-height:700px){ .title-sub{display:none} }
+</style>
+</head>
+<body data-theme="day">
+<div id="app">
+  <div class="cloud c1" aria-hidden="true"></div>
+  <div class="cloud c2" aria-hidden="true"></div>
+  <div class="cloud c3" aria-hidden="true"></div>
+
+  <!-- ===== タイトル画面 ===== -->
+  <section id="screenTitle" class="screen active" aria-labelledby="ttl">
+    <!-- 小笠原くんの書斎（一覧ページ）へ戻る -->
+    <a class="btn-home btn-portal" href="https://ogasawara9un.github.io/">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      他のゲーム
+    </a>
+    <div class="art-area"><canvas id="titleScene" class="title-scene" aria-hidden="true"></canvas></div>
+    <h1 id="ttl" class="title-name">井の中の蛙</h1>
+    <!-- 文章は文節ごとに <span class="ph"> で区切り、行の途中で単語が切れないようにする -->
+    <p class="title-sub"><span class="ph">蛙が井戸に跳びこんで、</span><span class="ph">鳴き声が返ってくるまでの</span><span class="ph">間合いで</span><span class="ph">深さを当てよう</span></p>
+
+    <!-- 音が大事なことの案内と、20mの試聴 -->
+    <div class="sound-card">
+      <div class="sound-head">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#B5562C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l4 4V6L7 10H4z"></path><path d="M15 9a4 4 0 0 1 0 6"></path><path d="M18 6a8 8 0 0 1 0 12"></path></svg>
+        <div>
+          <b class="sound-title">このゲームは<span class="ph">音が</span><span class="ph">いちばんの手がかり！</span></b>
+          <span class="sound-text"><span class="ph">音を出して遊んでね</span><span class="ph">（イヤホンがおすすめ）</span></span>
+        </div>
+      </div>
+      <button id="previewBtn" class="btn-preview" type="button"></button>
+      <div id="previewNote" class="preview-note" aria-live="polite"></div>
+    </div>
+
+    <button id="startBtn" class="btn-main">はじめる</button>
+
+    <!-- あそびかた（常に表示） -->
+    <div class="card how">
+      <b class="how-title">あそびかた</b>
+      <ol>
+        <li><span class="ph">「蛙が跳ねた」を押すと、</span><span class="ph">蛙が井戸の底へ</span><span class="ph">跳びこみます。</span></li>
+        <li><span class="ph">底に着くと</span><span class="ph">「ケロッ」と</span><span class="ph">鳴き声が</span><span class="ph">返ってきます。</span></li>
+        <li><span class="ph">鳴き声が聞こえるまでの</span><span class="ph">間合いを頼りに、</span><span class="ph">深さ（m）を</span><span class="ph">答えます。</span></li>
+        <li><span class="ph">1ゲーム3ラウンド、</span><span class="ph">各100点満点。</span><span class="ph">深さは5〜150mです。</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ===== ゲーム画面 ===== -->
+  <section id="screenGame" class="screen" aria-label="ゲーム">
+    <div class="header">
+      <button id="homeBtn" class="btn-home" type="button" aria-label="ゲームをやめてトップ画面に戻る">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>
+        <span id="homeLabel">トップ</span>
+      </button>
+      <h1>井の中の蛙</h1>
+      <div class="chips">
+        <span class="chip round">ラウンド <span id="hudRound">1</span> / 3</span>
+        <span class="chip score">合計 <span id="hudScore">0</span> 点</span>
+      </div>
+    </div>
+
+    <div class="art-area">
+      <div class="scene">
+        <canvas id="well" aria-label="上から覗いた丸石積みの井戸"></canvas>
+        <div id="croak" class="croak" aria-hidden="true">ケロッ…</div>
+      </div>
+    </div>
+
+    <div class="status" id="statusBox">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3F7A2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 12 0c0 3.5-3 4.5-3 7.5a3 3 0 0 1-6 0"></path><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"></path></svg>
+      <span id="status" aria-live="polite"></span>
+    </div>
+
+    <button id="dropBtn" class="btn-main"></button>
+
+    <div class="card answer">
+      <div class="answer-head">
+        <label for="depthNum">井戸の深さは？</label>
+        <span class="range-note">5〜150m</span>
+      </div>
+      <div class="num-row">
+        <button id="minusBtn" type="button" aria-label="1m浅く">−</button>
+        <div class="num-box">
+          <input id="depthNum" type="number" inputmode="numeric" min="1" max="999" step="1" value="50">
+          <span>m</span>
+        </div>
+        <button id="plusBtn" type="button" aria-label="1m深く">＋</button>
+      </div>
+      <input id="depthRange" type="range" min="5" max="150" step="1" value="50" aria-label="深さスライダー">
+      <div class="range-labels"><span>5m</span><span>150m</span></div>
+      <button id="answerBtn" class="btn-answer" disabled>回答する</button>
+    </div>
+  </section>
+
+  <!-- ===== ラウンド結果画面 ===== -->
+  <section id="screenResult" class="screen" aria-label="ラウンド結果">
+    <h2 id="rTitle" class="result-title">ラウンド 1 の結果</h2>
+    <div class="score-big"><span id="rScore">0</span><small> 点</small></div>
+    <div id="rComment" class="score-comment"></div>
+    <div class="card">
+      <table>
+        <tr><td>正解の深さ</td><td><b id="rDepth"></b></td></tr>
+        <tr><td>あなたの答え</td><td id="rAnswer"></td></tr>
+        <tr><td>誤差</td><td id="rDiff"></td></tr>
+      </table>
+    </div>
+    <button id="nextBtn" class="btn-main">次のラウンドへ</button>
+  </section>
+
+  <!-- ===== 最終結果画面 ===== -->
+  <section id="screenFinal" class="screen" aria-label="最終結果">
+    <h2 class="result-title">ゲーム終了</h2>
+    <div class="score-big"><span id="fScore">0</span><small> / 300 点</small></div>
+    <div id="fComment" class="score-comment"></div>
+    <div class="card history-card">
+      <table class="history">
+        <thead><tr><th>ラウンド</th><th>正解</th><th>答え</th><th>誤差</th><th>点</th></tr></thead>
+        <tbody id="fTable"></tbody>
+      </table>
+    </div>
+
+    <!-- ランキング登録 -->
+    <form id="rankForm" class="card rank-form" novalidate>
+      <label for="rankName" class="rank-label">ランキングに登録<span class="rank-hint">（名前は10文字まで）</span></label>
+      <div class="rank-row">
+        <input id="rankName" type="text" maxlength="20" autocomplete="nickname" placeholder="なまえ" enterkeyhint="send">
+        <button id="rankSubmit" type="submit" class="btn-rank">送信</button>
+      </div>
+      <div id="rankMsg" class="rank-msg" aria-live="polite"></div>
+    </form>
+
+    <div class="btn-pair">
+      <a id="shareBtn" class="btn-x" href="#" target="_blank" rel="noopener noreferrer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L1.8 3h6.4l4.4 5.9L17.8 3zm-1.1 16.2h1.7L7.3 4.7H5.5l11.2 14.5z"></path></svg>
+        Xでシェア
+      </a>
+      <button id="showRankBtn" type="button" class="btn-sub">ランキング</button>
+    </div>
+    <div class="btn-pair">
+      <button id="againBtn" class="btn-main">もう一度</button>
+      <button id="titleBtn" class="btn-sub">タイトルへ</button>
+    </div>
+  </section>
+
+  <!-- ===== ランキング画面 ===== -->
+  <section id="screenRanking" class="screen" aria-labelledby="rankTitle">
+    <h2 id="rankTitle" class="result-title">ランキング<small class="rank-sub">上位20位</small></h2>
+    <div id="rankStatus" class="rank-status" aria-live="polite"></div>
+    <div class="card rank-list-card">
+      <ol id="rankList" class="rank-list"></ol>
+    </div>
+    <button id="rankBackBtn" class="btn-main">戻る</button>
+  </section>
+</div>
+
+<script>
+'use strict';
+
+/* ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+   ★ Firebase の設定（ここに貼り付けてください）
+   ★
+   ★ Firebase コンソールの「プロジェクトの設定」→「マイアプリ」に表示される
+   ★ const firebaseConfig = { ... }; を、下の 3 行（const firebaseConfig 〜 };）と
+   ★ まるごと置き換えてください。使うのは apiKey と projectId だけです。
+   ★ 空のままだと、ランキングは「準備中」と表示されます（ゲームは普通に遊べます）。
+   ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
+const firebaseConfig = {
+  apiKey: "AIzaSyCnAokLkRR9ftXiBM6rgX-KL2hNYUv__Hw", projectId: "game-42882",
+};
+
+/* ★ シェアするゲームのURL（空なら、今開いているページのURLを使います）
+   ★ 例: "https://あなたのユーザー名.github.io/リポジトリ名/" */
+const SHARE_URL = "https://ogasawara9un.github.io/inonakano-kawazu/";
+/* ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
+
+/* =========================================================
+   定数
+   ========================================================= */
+const G = 9.8;          // 重力加速度 [m/s²]
+const V = 340;          // 音速 [m/s]
+const ROUNDS = 3;       // 1ゲームのラウンド数
+const MAX_TOTAL = ROUNDS * 100; // 満点
+const MIN_D = 5, MAX_D = 150;  // 井戸の深さの範囲 [m]
+const WELL_D0 = 3;      // 遠近法の強さ（この深さで見た目が半分の大きさになる）
+
+// 井戸の寸法（キャンバスの一辺に対する割合）
+const HOLE_R = 0.2;     // 井戸の穴の半径
+const FROG_R = 0.236;   // 蛙が座っている縁（内側の石の列）の半径
+const FROG_SIZE = 0.041;// 蛙の大きさ
+
+// 昼と夕方の配色（キャンバス用）
+const THEMES = {
+  day: {
+    grass: '#9BCF70', grassDark: '#86C25E', grassLight: '#B6E08F', path: '#E9D7AC',
+    light: 'rgba(255,255,255,0.22)', tint: null,
+    hole: ['#0B1C2C', '#173349', '#3B5F72'], stone: [203, 197, 184], mortar: '#7C766A',
+    water: '#7DB9D3', dragon: '#3E6E8C', ripple: '191,230,245',
+    shadow: { dx: 0.012, dy: 0.018 },
+  },
+  evening: {
+    grass: '#A9B866', grassDark: '#96A656', grassLight: '#C9C982', path: '#E9C79E',
+    light: 'rgba(255,210,154,0.4)', tint: 'rgba(255,140,60,0.10)',
+    hole: ['#120E1A', '#2A2438', '#5E4E5A'], stone: [217, 190, 164], mortar: '#7E6E62',
+    water: '#E9A774', dragon: '#D2452E', ripple: '255,214,170',
+    shadow: { dx: 0.045, dy: 0.03 },  // 夕方は影が長い
+  },
+};
+
+const $ = (id) => document.getElementById(id);
+
+/* =========================================================
+   ゲームの状態
+   ========================================================= */
+const state = {
+  round: 0,           // 現在のラウンド（1〜5）
+  total: 0,           // 合計スコア
+  history: [],        // 各ラウンドの記録
+  depth: 0, t1: 0, t2: 0, T: 0,
+  phase: 'idle',      // idle: 落とす前 / falling: 落下中 / heard: 鳴き声が聞こえた後
+  dropPerf: 0,        // 蛙が跳ねた時刻（performance.now()）
+  heardPerf: 0,       // 鳴き声が聞こえた時刻
+  heardOnce: false,   // このラウンドで一度でも鳴き声を聞いたか
+  theme: 'day',       // 昼 / 夕方
+};
+
+/* =========================================================
+   物理計算・スコア計算
+   ========================================================= */
+// 深さ h から各時間を求める
+function calcTimes(h) {
+  const t1 = Math.sqrt(2 * h / G); // 蛙が底に着くまで
+  const t2 = h / V;                // 音が上まで戻るまで
+  return { t1, t2, T: t1 + t2 };
+}
+
+// 誤差率 0% → 100点、50%以上 → 0点、その間は直線
+function calcScore(answer, h) {
+  const rate = Math.abs(answer - h) / h;
+  return Math.round(100 * Math.max(0, 1 - rate / 0.5));
+}
+
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* =========================================================
+   音（Web Audio API で生成）
+   ========================================================= */
+const audio = { ctx: null, master: null, reverb: null, echo: null, noise: null, pending: [] };
+
+// 予約済みの音（まだ鳴っていない鳴き声など）をすべて止める
+function cancelSounds() {
+  audio.pending.forEach((n) => { try { n.disconnect(); } catch (e) {} });
+  audio.pending = [];
+}
+
+// AudioContext を作成・再開する（iOS は最初のタップ時に呼ぶ必要がある）
+function ensureAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return Promise.resolve(false);
+  try {
+    if (!audio.ctx) {
+      audio.ctx = new AC();
+      buildAudioGraph();
+    }
+    if (audio.ctx.state !== 'running') {
+      const p = audio.ctx.resume ? audio.ctx.resume() : null;
+      playSilent(); // iOS の古い Safari 向け：無音を鳴らしてロック解除
+      return Promise.resolve(p).then(() => audio.ctx.state === 'running').catch(() => false);
+    }
+    return Promise.resolve(true);
+  } catch (e) {
+    return Promise.resolve(false);
+  }
+}
+
+function playSilent() {
+  const ctx = audio.ctx;
+  const buf = ctx.createBuffer(1, 1, ctx.sampleRate);
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.connect(ctx.destination); src.start(0);
+}
+
+// ホワイトノイズの素材を作る
+function makeNoise(ctx, sec) {
+  const len = Math.floor(ctx.sampleRate * sec);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+// 井戸らしい残響のインパルス応答を作る
+// （細かく往復する反射「フラッターエコー」＋ゆっくり減衰する残響）
+function makeWellImpulse(ctx, sec) {
+  const sr = ctx.sampleRate, len = Math.floor(sr * sec);
+  const buf = ctx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    const flutter = Math.floor(sr * (0.0105 + ch * 0.0012)); // 井戸の壁の間を往復する周期
+    const pre = Math.floor(sr * 0.012);
+    for (let i = pre; i < len; i++) {
+      const t = (i - pre) / sr;
+      const env = Math.exp(-t * 2.0);
+      let v = (Math.random() * 2 - 1) * env * 0.35;
+      if ((i - pre) % flutter < 3) v += (Math.random() < 0.5 ? -1 : 1) * env * 0.9;
+      d[i] = v;
+    }
+  }
+  return buf;
+}
+
+function buildAudioGraph() {
+  const ctx = audio.ctx;
+  // 全体の音量と音割れ防止
+  audio.master = ctx.createGain();
+  audio.master.gain.value = 0.9;
+  const comp = ctx.createDynamicsCompressor();
+  audio.master.connect(comp);
+  comp.connect(ctx.destination);
+
+  // 残響
+  audio.reverb = ctx.createConvolver();
+  audio.reverb.buffer = makeWellImpulse(ctx, 3.2);
+  const revGain = ctx.createGain();
+  revGain.gain.value = 0.5;
+  audio.reverb.connect(revGain);
+  revGain.connect(audio.master);
+
+  // こだま（ディレイ＋フィードバック、繰り返すたびにこもる）
+  const delay = ctx.createDelay(2.0);
+  delay.delayTime.value = 0.2;
+  const fb = ctx.createGain(); fb.gain.value = 0.38;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000;
+  delay.connect(lp); lp.connect(fb); fb.connect(delay);
+  const echoOut = ctx.createGain(); echoOut.gain.value = 0.5;
+  lp.connect(echoOut); echoOut.connect(audio.master);
+  audio.echo = delay;
+
+  audio.noise = makeNoise(ctx, 2);
+}
+
+// 落下中の小さな風切り音（落とした直後だけ聞こえて、すぐ遠ざかる）
+function playWind(when) {
+  const ctx = audio.ctx;
+  const dur = 0.9;
+  const src = ctx.createBufferSource();
+  src.buffer = audio.noise; src.loop = true;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass'; bp.Q.value = 1.4;
+  bp.frequency.setValueAtTime(500, when);
+  bp.frequency.linearRampToValueAtTime(1100, when + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.linearRampToValueAtTime(0.05, when + 0.12);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  src.connect(bp); bp.connect(g); g.connect(audio.master);
+  audio.pending.push(g);
+  src.start(when); src.stop(when + dur + 0.05);
+}
+
+// 底に着いた蛙の鳴き声「ケロッ、ケロッ」＋井戸の残響
+function playCroak(when, h) {
+  const ctx = audio.ctx;
+  const far = clamp(h / MAX_D, 0, 1);  // 深いほど小さく、こもった声にする
+
+  const out = ctx.createGain();
+  audio.pending.push(out);  // リセット時に止められるように覚えておく
+  out.gain.value = 1.0 - far * 0.45;
+  const tone = ctx.createBiquadFilter();
+  tone.type = 'lowpass';
+  tone.frequency.value = 7000 - far * 4500;
+  out.connect(tone);
+
+  const dry = ctx.createGain(); dry.gain.value = 0.55 - far * 0.2;
+  tone.connect(dry); dry.connect(audio.master);   // 直接音
+  tone.connect(audio.reverb);                      // 残響へ
+  const send = ctx.createGain(); send.gain.value = 0.4;
+  tone.connect(send); send.connect(audio.echo);    // こだまへ
+  // 井戸が深いほど、こだまの間隔を少し長く
+  audio.echo.delayTime.setValueAtTime(0.14 + h / 600, when);
+
+  const pitch = 0.9 + Math.random() * 0.2;         // 蛙ごとに声の高さを少し変える
+  const count = Math.random() < 0.6 ? 2 : 3;       // 「ケロケロ」か「ケロケロケロ」
+  for (let k = 0; k < count; k++) {
+    const t0 = when + k * 0.21;
+    const dur = 0.14;
+
+    // 声のもと（のこぎり波）：「ケ」から「ロ」へ少し下がる
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(270 * pitch, t0);
+    osc.frequency.exponentialRampToValueAtTime(185 * pitch, t0 + dur);
+
+    // 「ゲコゲコ」としたざらつき：方形波で音量を細かく震わせる
+    const am = ctx.createGain(); am.gain.value = 0.5;
+    const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 40;
+    const lfoG = ctx.createGain(); lfoG.gain.value = 0.5;
+    lfo.connect(lfoG); lfoG.connect(am.gain);
+
+    // 口の中の響き（2つのフォルマント）
+    const f1 = ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 850; f1.Q.value = 4;
+    const f2 = ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 2000; f2.Q.value = 5;
+    const f2g = ctx.createGain(); f2g.gain.value = 0.6;
+
+    // 音量の形（立ち上がりが速く、すっと消える）
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.exponentialRampToValueAtTime(1.6, t0 + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.9, t0 + dur * 0.6);
+    env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+    osc.connect(am);
+    am.connect(f1); f1.connect(env);
+    am.connect(f2); f2.connect(f2g); f2g.connect(env);
+    env.connect(out);
+    osc.start(t0); lfo.start(t0);
+    osc.stop(t0 + dur + 0.03); lfo.stop(t0 + dur + 0.03);
+  }
+}
+
+// 最初のタップ／クリックで音を使えるようにする（iOS Safari 対策）
+['touchend', 'click', 'keydown'].forEach((ev) => {
+  document.addEventListener(ev, function unlock() {
+    ensureAudio().then((ok) => {
+      if (ok) ['touchend', 'click', 'keydown'].forEach((e) => document.removeEventListener(e, unlock, true));
+    });
+  }, true);
+});
+
+/* =========================================================
+   井戸の描画（キャンバス）― 草地にある丸石積みの井戸を真上から
+   ========================================================= */
+// 固定の乱数（毎回同じ模様になるように）
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+const rgb = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
+
+// 小さな花
+function drawFlower(c, x, y, r, petal, center) {
+  c.fillStyle = petal;
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2;
+    c.beginPath(); c.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.85, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = center;
+  c.beginPath(); c.arc(x, y, r * 0.7, 0, Math.PI * 2); c.fill();
+}
+
+// 動かない背景（草地・道・井戸・桶・花）を描く
+function drawScene(c, S, th, noTint) {
+  const cx = S / 2, cy = S / 2;
+  const rnd = seeded(5);
+
+  /* --- 草地 --- */
+  c.fillStyle = th.grass; c.fillRect(0, 0, S, S);
+  for (let i = 0; i < 46; i++) {             // 草のかたまり
+    const x = rnd() * S, y = rnd() * S;
+    if (Math.hypot(x - cx, y - cy) < S * 0.33) continue;
+    c.fillStyle = rnd() < 0.6 ? th.grassDark : th.grassLight;
+    c.beginPath(); c.ellipse(x, y, S * (0.02 + rnd() * 0.02), S * (0.008 + rnd() * 0.006), 0, 0, Math.PI * 2); c.fill();
+  }
+  c.strokeStyle = th.grassDark; c.lineWidth = Math.max(1, S * 0.004); c.lineCap = 'round';
+  for (let i = 0; i < 40; i++) {             // 草の葉
+    const x = rnd() * S, y = rnd() * S;
+    if (Math.hypot(x - cx, y - cy) < S * 0.34) continue;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - 0.5) * S * 0.02, y - S * (0.012 + rnd() * 0.012)); c.stroke();
+  }
+
+  /* --- 土の小道と飛び石 --- */
+  c.fillStyle = th.path;
+  c.beginPath(); c.ellipse(S * 0.12, S * 0.97, S * 0.35, S * 0.13, 0, 0, Math.PI * 2); c.fill();
+  [[0.18, 0.92, 0.065, 0.035], [0.07, 0.84, 0.047, 0.026]].forEach(([x, y, rx, ry]) => {
+    c.fillStyle = 'rgba(0,0,0,0.12)';
+    c.beginPath(); c.ellipse((x + th.shadow.dx * 0.4) * S, (y + th.shadow.dy * 0.4) * S, rx * S, ry * S, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#D8D2C2';
+    c.beginPath(); c.ellipse(x * S, y * S, rx * S, ry * S, 0, 0, Math.PI * 2); c.fill();
+  });
+
+  /* --- 木漏れ日 --- */
+  c.fillStyle = th.light;
+  [[0.88, 0.2, 0.076, 0.041], [0.1, 0.67, 0.064, 0.035], [0.79, 0.83, 0.053, 0.029]].forEach(([x, y, rx, ry]) => {
+    c.beginPath(); c.ellipse(x * S, y * S, rx * S, ry * S, 0, 0, Math.PI * 2); c.fill();
+  });
+
+  /* --- 井戸の影 --- */
+  c.fillStyle = 'rgba(43,58,30,0.22)';
+  c.beginPath(); c.arc(cx + th.shadow.dx * S, cy + th.shadow.dy * S, S * 0.31, 0, Math.PI * 2); c.fill();
+
+  /* --- レンガ調の石組みの縁（2段の輪） --- */
+  const r = HOLE_R * S, mid = S * 0.255, R = S * 0.31;
+  const LIGHT = -2.36;                        // 左上からの光
+  // 目地（石と石のすき間）
+  c.fillStyle = th.mortar;
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.arc(cx, cy, r, 0, Math.PI * 2, true); c.fill();
+  [[r, mid, 16, 0], [mid, R, 22, 0.5]].forEach(([ri, ro, n, off]) => {
+    for (let i = 0; i < n; i++) {
+      const a0 = (i + off) / n * Math.PI * 2 + 0.018;
+      const a1 = (i + 1 + off) / n * Math.PI * 2 - 0.018;
+      const am = (a0 + a1) / 2;
+      const light = Math.cos(am - LIGHT) * 0.5 + 0.5;  // 光が当たる側ほど明るく
+      const k = 0.78 + rnd() * 0.16 + light * 0.2;
+      c.fillStyle = rgb(th.stone, k);
+      c.beginPath();
+      c.arc(cx, cy, ro - S * 0.004, a0, a1);
+      c.arc(cx, cy, ri + S * 0.004, a1, a0, true);
+      c.closePath(); c.fill();
+      // 石の表面のざらつき
+      for (let j = 0; j < 4; j++) {
+        const a = a0 + (a1 - a0) * rnd(), d = ri + (ro - ri) * rnd();
+        c.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.08})`;
+        c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, S * (0.002 + rnd() * 0.004), 0, Math.PI * 2); c.fill();
+      }
+      // 苔（ところどころ）
+      if (rnd() < 0.15) {
+        const a = am, d = (ri + ro) / 2;
+        c.fillStyle = 'rgba(100,140,60,0.3)';
+        c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, (ro - ri) * 0.3, 0, Math.PI * 2); c.fill();
+      }
+    }
+  });
+
+  /* --- 井戸の穴（石積みの壁が奥へ続く） --- */
+  c.save();
+  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.clip();
+  let g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, th.hole[0]); g.addColorStop(0.55, th.hole[1]); g.addColorStop(1, th.hole[2]);
+  c.fillStyle = g; c.fillRect(0, 0, S, S);
+  // 石積みの段（遠近法で同心円が奥に詰まっていく）
+  for (let k = 1; k < 60; k++) {
+    const s = 1 / (1 + (k * 0.7) / WELL_D0);
+    c.strokeStyle = `rgba(255,255,255,${0.16 * s * s})`;
+    c.lineWidth = Math.max(0.4, S * 0.006 * s);
+    c.beginPath(); c.arc(cx, cy, r * s, 0, Math.PI * 2); c.stroke();
+  }
+  // 壁の縦の継ぎ目
+  for (let i = 0; i < 28; i++) {
+    const a = i / 28 * Math.PI * 2;
+    const lg = c.createLinearGradient(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cx, cy);
+    lg.addColorStop(0, 'rgba(0,0,0,0.35)'); lg.addColorStop(0.7, 'rgba(0,0,0,0)');
+    c.strokeStyle = lg; c.lineWidth = Math.max(0.5, S * 0.003);
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    c.lineTo(cx + Math.cos(a) * r * 0.25, cy + Math.sin(a) * r * 0.25);
+    c.stroke();
+  }
+  // 光の当たり方（左上の壁は影、右下の壁はうっすら明るい）
+  g = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  g.addColorStop(0, 'rgba(0,0,0,0.5)'); g.addColorStop(0.55, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(255,240,210,0.08)');
+  c.fillStyle = g; c.fillRect(0, 0, S, S);
+  c.restore();
+  c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = S * 0.009;
+  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+
+  /* --- 花 --- */
+  drawFlower(c, S * 0.088, S * 0.113, S * 0.011, '#FFFFFF', '#F5C842');
+  drawFlower(c, S * 0.44, S * 0.94, S * 0.008, '#FFFFFF', '#F5C842');
+  [[0.924, 0.36, 0.02], [0.064, 0.653, 0.017]].forEach(([x, y, rr]) => {
+    c.fillStyle = '#F5C842'; c.beginPath(); c.arc(x * S, y * S, rr * S, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#E2A72E'; c.beginPath(); c.arc(x * S, y * S, rr * S * 0.42, 0, Math.PI * 2); c.fill();
+  });
+
+  /* --- 夕方の色味 --- */
+  if (th.tint && !noTint) { c.fillStyle = th.tint; c.fillRect(0, 0, S, S); }
+}
+
+// 蛙を真上から描く（size: 体の大きさ、splay: 手足の広がり 0〜1、lum: 明るさ）
+function drawFrog(c, x, y, size, rot, alpha, lum, splay, shadow) {
+  const k = size / 14;
+  const col = (r, g, b) => `rgb(${(r * lum) | 0},${(g * lum) | 0},${(b * lum) | 0})`;
+  const dark = col(78, 154, 53), body = col(109, 190, 75), eye = col(125, 203, 85);
+  c.save();
+  c.globalAlpha = alpha;
+  c.translate(x, y);
+  // 影（縁に座っているときだけ）
+  if (shadow) {
+    c.fillStyle = 'rgba(30,42,20,0.3)';
+    c.beginPath(); c.ellipse(shadow.dx, shadow.dy, 15 * k, 17 * k, 0, 0, Math.PI * 2); c.fill();
+  }
+  c.rotate(rot);
+  const ell = (ex, ey, rx, ry, r, fill) => {
+    c.fillStyle = fill;
+    c.beginPath(); c.ellipse(ex, ey, rx, ry, r, 0, Math.PI * 2); c.fill();
+  };
+  // 後ろ足・前足（落ちるときは大きく広がる）
+  ell(-12 * k - splay * 4 * k, (9 + splay * 6) * k, 5 * k, (9 + splay * 3) * k, 0.44 + splay * 0.5, dark);
+  ell(12 * k + splay * 4 * k, (9 + splay * 6) * k, 5 * k, (9 + splay * 3) * k, -0.44 - splay * 0.5, dark);
+  ell(-12 * k - splay * 3 * k, (-5 - splay * 3) * k, 3.5 * k, 6 * k, -0.52 - splay * 0.4, dark);
+  ell(12 * k + splay * 3 * k, (-5 - splay * 3) * k, 3.5 * k, 6 * k, 0.52 + splay * 0.4, dark);
+  // 体と背中の模様
+  ell(0, k, 12 * k, 14 * k, 0, body);
+  ell(-4 * k, 4 * k, 2.2 * k, 2.2 * k, 0, dark);
+  ell(4 * k, 7 * k, 1.8 * k, 1.8 * k, 0, dark);
+  ell(2 * k, 0, 1.5 * k, 1.5 * k, 0, dark);
+  // 目
+  [-6, 6].forEach((ex) => {
+    ell(ex * k, -11 * k, 4.6 * k, 4.6 * k, 0, eye);
+    ell(ex * k, -12 * k, 2.7 * k, 2.7 * k, 0, '#FFFFFF');
+    ell(ex * k, -12.5 * k, 1.5 * k, 1.5 * k, 0, '#1C2414');
+  });
+  c.restore();
+}
+
+// とんぼ（ふわふわ飛ぶ）
+function drawDragonfly(c, S, now, color) {
+  const x = S * (0.88 + Math.sin(now / 900) * 0.02);
+  const y = S * (0.1 + Math.cos(now / 650) * 0.012);
+  const k = S / 342;
+  c.save();
+  c.translate(x, y); c.rotate(-0.35 + Math.sin(now / 1200) * 0.08);
+  c.fillStyle = `rgba(255,255,255,${0.65 + Math.sin(now / 40) * 0.15})`;
+  [[-9, -4, 10, 3.5], [9, -4, 10, 3.5], [-8, 3, 9, 3], [8, 3, 9, 3]].forEach(([ex, ey, rx, ry]) => {
+    c.beginPath(); c.ellipse(ex * k, ey * k, rx * k, ry * k, 0, 0, Math.PI * 2); c.fill();
+  });
+  c.fillStyle = color;
+  c.beginPath(); c.roundRect ? c.roundRect(-1.5 * k, -9 * k, 3 * k, 26 * k, 1.5 * k) : c.rect(-1.5 * k, -9 * k, 3 * k, 26 * k); c.fill();
+  c.beginPath(); c.arc(0, -10 * k, 3 * k, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+// キャンバスの準備（高解像度ディスプレイ対応）
+const canvas = $('well');
+const cctx = canvas.getContext('2d');
+let canvasSize = 0;
+let sceneCache = null;
+
+function makeSceneCache(size, themeKey) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(size * dpr); cv.height = Math.round(size * dpr);
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawScene(c, size, THEMES[themeKey]);
+  return cv;
+}
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvasSize = rect.width;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.width * dpr);
+  cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 動かない背景は毎回描かずに、別キャンバスに描いておく
+  sceneCache = makeSceneCache(canvasSize, state.theme);
+}
+
+// 縁に座っている蛙の位置（右下、井戸の中心を向く）
+function frogHome(S) {
+  const a = Math.PI / 4;
+  return { x: Math.cos(a) * FROG_R * S, y: Math.sin(a) * FROG_R * S, rot: -Math.PI / 4 };
+}
+
+function render(now) {
+  if (!canvasSize || !sceneCache) return;
+  const S = canvasSize;
+  cctx.clearRect(0, 0, S, S);
+  cctx.drawImage(sceneCache, 0, 0, S, S);
+  drawActors(cctx, S, THEMES[state.theme], now, state);
+}
+
+// 動くもの（蛙・波紋・とんぼ）を描く。p は phase / dropPerf / heardPerf / t1 を持つ
+function drawActors(cctx, S, th, now, p) {
+  const cx = S / 2, cy = S / 2;
+  const home = frogHome(S);
+  if (p.phase === 'idle') {
+    // 落とす前：縁に座ってのどをふくらませている
+    const breath = 1 + Math.sin(now / 350) * 0.03;
+    drawFrog(cctx, cx + home.x, cy + home.y, FROG_SIZE * S * breath, home.rot, 1, 1, 0,
+      { dx: th.shadow.dx * S * 0.35, dy: th.shadow.dy * S * 0.35 });
+  } else if (p.phase === 'falling') {
+    const el = (now - p.dropPerf) / 1000;
+    if (el >= 0 && el < p.t1) {
+      const d = 0.5 * G * el * el;            // 落下距離
+      const s = 1 / (1 + d / WELL_D0);        // 遠近法の縮み
+      // 跳ねた瞬間：一度ぴょんと手前に跳び上がって（少し大きく見える）から落ちる
+      const hop = el < 0.3 ? 1 + 0.3 * Math.sin(Math.PI * el / 0.3) : 1;
+      drawFrog(cctx, cx + home.x * s, cy + home.y * s, FROG_SIZE * S * s * hop,
+        home.rot + el * 3, clamp(s * 2.4, 0, 1), clamp(s * 1.6, 0.12, 1), Math.min(1, el * 5), null);
+    }
+  } else if (p.phase === 'heard') {
+    // 鳴き声が聞こえた後：井戸の底から波紋がゆっくり広がる
+    const el = (now - p.heardPerf) / 1000;
+    for (let i = 0; i < 3; i++) {
+      const p = ((el * 0.6 + i / 3) % 1);
+      const rr = S * (0.01 + p * 0.07);
+      cctx.strokeStyle = `rgba(${th.ripple},${0.8 * (1 - p)})`;
+      cctx.lineWidth = Math.max(1, S * 0.005);
+      cctx.beginPath(); cctx.ellipse(cx, cy, rr, rr * 0.75, 0, 0, Math.PI * 2); cctx.stroke();
+    }
+  }
+  drawDragonfly(cctx, S, now, th.dragon);
+}
+
+// タイトル画面の絵（試聴中は蛙が跳びこむ様子も動く）
+const titleView = { size: 0, cache: null, phase: 'idle', dropPerf: 0, heardPerf: 0, t1: 0, T: 0 };
+// 横長の枠いっぱいに草地を描き、真ん中に正方形の井戸の場面を置く（余白を作らない）
+function drawTitleScene() {
+  const tc = $('titleScene');
+  const rect = tc.getBoundingClientRect();
+  const W = rect.width, H = rect.height;
+  if (!W || !H) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  tc.width = Math.round(W * dpr); tc.height = Math.round(H * dpr);
+  tc.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  const S = Math.min(W, H);
+  Object.assign(titleView, { W, H, size: S, ox: (W - S) / 2, oy: (H - S) / 2 });
+
+  // 背景を別キャンバスに描いておく
+  const th = THEMES[state.theme];
+  const cv = document.createElement('canvas');
+  cv.width = tc.width; cv.height = tc.height;
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = th.grass; c.fillRect(0, 0, W, H);
+  const rnd = seeded(21);
+  for (let i = 0; i < W * H / 900; i++) {        // 左右に広がる草地の草と花
+    const x = rnd() * W, y = rnd() * H;
+    const k = rnd();
+    if (k < 0.75) {
+      c.fillStyle = rnd() < 0.6 ? th.grassDark : th.grassLight;
+      c.beginPath(); c.ellipse(x, y, 6 + rnd() * 6, 2 + rnd() * 2, 0, 0, Math.PI * 2); c.fill();
+    } else if (k < 0.85) {
+      drawFlower(c, x, y, 2.8, '#FFFFFF', '#F5C842');
+    } else if (k < 0.9) {
+      c.fillStyle = '#F5C842'; c.beginPath(); c.arc(x, y, 4.5, 0, Math.PI * 2); c.fill();
+    }
+  }
+  c.save(); c.translate(titleView.ox, titleView.oy);
+  drawScene(c, S, th, true);
+  c.restore();
+  if (th.tint) { c.fillStyle = th.tint; c.fillRect(0, 0, W, H); }
+  titleView.cache = cv;
+  paintTitle(performance.now());
+}
+function paintTitle(now) {
+  if (!titleView.cache) return;
+  const c = $('titleScene').getContext('2d'), S = titleView.size;
+  // 試聴：落下 → （鳴き声）→ 波紋 → しばらくしたら元に戻る
+  if (titleView.phase === 'falling' && now - titleView.dropPerf >= titleView.T * 1000) {
+    titleView.phase = 'heard'; titleView.heardPerf = now;
+  } else if (titleView.phase === 'heard' && now - titleView.heardPerf > 2500) {
+    titleView.phase = 'idle';
+  }
+  c.clearRect(0, 0, titleView.W, titleView.H);
+  c.drawImage(titleView.cache, 0, 0, titleView.W, titleView.H);
+  c.save(); c.translate(titleView.ox, titleView.oy);
+  drawActors(c, S, THEMES[state.theme], now, titleView);
+  c.restore();
+}
+
+/* =========================================================
+   トップ画面：深さ20mの音を試聴
+   ========================================================= */
+const PREVIEW_DEPTH = 20;
+async function playPreview() {
+  const btn = $('previewBtn');
+  if (btn.disabled) return;
+  const pressTime = performance.now();
+  btn.disabled = true;
+  const ok = await ensureAudio();
+  if (!ok) {
+    $('previewNote').textContent = 'この環境では音が出せません';
+    btn.disabled = false;
+    return;
+  }
+  if (!$('screenTitle').classList.contains('active')) { btn.disabled = false; return; }
+  const { t1, T } = calcTimes(PREVIEW_DEPTH);
+  const waited = (performance.now() - pressTime) / 1000;
+  const now = audio.ctx.currentTime;
+  playWind(now);
+  playCroak(now + Math.max(0, T - waited), PREVIEW_DEPTH);
+  Object.assign(titleView, { phase: 'falling', dropPerf: pressTime, t1, T });
+  btn.textContent = '耳をすませて…';
+  setTimeout(() => {
+    $('previewNote').textContent = `今のが深さ${PREVIEW_DEPTH}mの音（跳ねてから約${T.toFixed(1)}秒）`;
+  }, T * 1000);
+  setTimeout(() => {
+    btn.innerHTML = ICON_PLAY + 'もう一度聞く';
+    btn.disabled = false;
+  }, T * 1000 + 1800);
+}
+
+/* =========================================================
+   昼と夕方の切り替え（ランダム）
+   ========================================================= */
+function pickTheme() {
+  state.theme = Math.random() < 0.5 ? 'day' : 'evening';
+  document.body.dataset.theme = state.theme;
+  document.querySelector('meta[name="theme-color"]').content = state.theme === 'day' ? '#DCF0F7' : '#F5BE95';
+  if (canvasSize) sceneCache = makeSceneCache(canvasSize, state.theme);
+}
+
+/* =========================================================
+   画面切り替え
+   ========================================================= */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+  window.scrollTo(0, 0);
+  if (id === 'screenGame') requestAnimationFrame(resizeCanvas);
+  if (id === 'screenTitle') requestAnimationFrame(drawTitleScene);
+}
+
+/* =========================================================
+   ゲームの流れ
+   ========================================================= */
+/* =========================================================
+   ゲーム中のリセット（トップ画面へ戻る）
+   誤タップ防止のため、1回目は確認表示、3秒以内にもう一度押すと戻る
+   ========================================================= */
+let homeConfirmTimer = null;
+function resetHomeButton() {
+  clearTimeout(homeConfirmTimer);
+  $('homeBtn').classList.remove('confirm');
+  $('homeLabel').textContent = 'トップ';
+}
+function onHomeClick() {
+  const b = $('homeBtn');
+  if (!b.classList.contains('confirm')) {
+    b.classList.add('confirm');
+    $('homeLabel').textContent = 'もう一度押す';
+    homeConfirmTimer = setTimeout(resetHomeButton, 3000);
+    return;
+  }
+  goHome();
+}
+function goHome() {
+  resetHomeButton();
+  cancelSounds();               // 鳴る予定だった鳴き声を止める
+  state.phase = 'idle';
+  state.round = 0; state.total = 0; state.history = [];
+  titleView.phase = 'idle';
+  pickTheme();
+  showScreen('screenTitle');
+}
+
+function startGame() {
+  resetHomeButton();
+  state.round = 0;
+  state.total = 0;
+  state.history = [];
+  countPlay('started');  // プレイ回数 +1（「はじめる」「もう一度」）
+  showScreen('screenGame');
+  nextRound();
+}
+
+function nextRound() {
+  state.round++;
+  pickTheme();                         // ラウンドごとに昼か夕方
+  state.depth = randInt(MIN_D, MAX_D);
+  Object.assign(state, calcTimes(state.depth));
+  state.phase = 'idle';
+  state.heardOnce = false;
+
+  $('hudRound').textContent = state.round;
+  $('hudScore').textContent = state.total;
+  setStatus('蛙が跳ねたら、耳をすませてみよう');
+  setDropButton(false);
+  $('dropBtn').disabled = false;
+  $('croak').classList.remove('show');
+  $('answerBtn').disabled = true;
+  setAnswerValue(50);
+  if (state.round > 1) showScreen('screenGame');
+}
+
+const ICON_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"></path></svg>';
+const ICON_AGAIN ='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>';
+function setDropButton(again) {
+  const b = $('dropBtn');
+  b.classList.toggle('outline', again);
+  b.innerHTML = again ? ICON_AGAIN + 'もう一度（同じ井戸）' : '蛙が跳ねた';
+}
+
+// 状態メッセージ（エラーのときは赤字）
+let lastStatus = '';
+function setStatus(text, isError) {
+  if (!isError) lastStatus = text;
+  $('status').textContent = text;
+  $('statusBox').classList.toggle('error', !!isError);
+}
+// 入力を直したらエラー表示を元に戻す
+function clearError() {
+  if ($('statusBox').classList.contains('error')) setStatus(lastStatus);
+}
+
+// 蛙が井戸に跳びこむ
+async function dropStone() {
+  if (state.phase === 'falling') return;
+  const pressTime = performance.now(); // ボタンを押した瞬間
+  $('dropBtn').disabled = true;
+  $('croak').classList.remove('show');
+  state.phase = 'falling';
+  state.dropPerf = pressTime;
+  setStatus('蛙が井戸へ跳びこんだ…');
+
+  audio.pending = [];           // 前回の音は鳴り終わっているので記録だけ消す
+  const ok = await ensureAudio();
+  if (state.phase !== 'falling') return;  // 待っている間にトップへ戻った
+  if (ok) {
+    const ctx = audio.ctx;
+    // 音の再開を待った分を差し引いて、押した瞬間からちょうど T 秒後に鳴くよう予約する
+    const waited = (performance.now() - pressTime) / 1000;
+    const now = ctx.currentTime;
+    playWind(now);
+    playCroak(now + Math.max(0, state.T - waited), state.depth);
+  } else {
+    setStatus('蛙が井戸へ跳びこんだ…（この環境では音が出せません）');
+  }
+}
+
+// 鳴き声が聞こえたタイミングで呼ばれる
+function onHeard() {
+  state.phase = 'heard';
+  state.heardPerf = performance.now();
+  state.heardOnce = true;
+  setStatus('ケロッ！ 深さを予想してみよう');
+  $('croak').classList.add('show');
+  $('dropBtn').disabled = false;
+  setDropButton(true);
+  $('answerBtn').disabled = false;
+}
+
+// 回答
+function submitAnswer() {
+  if (!state.heardOnce) return;
+  const v = Number($('depthNum').value);
+  if (!Number.isFinite(v) || v <= 0 || v > 999) {
+    setStatus('深さは 1〜999 の数字で入力してください', true);
+    return;
+  }
+  const answer = Math.round(v * 10) / 10;
+  const score = calcScore(answer, state.depth);
+  const diff = answer - state.depth;
+  const rate = Math.abs(diff) / state.depth * 100;
+  state.total += score;
+  state.history.push({ depth: state.depth, answer, rate, score });
+  state.phase = 'idle';
+  showRoundResult({ answer, score, diff, rate });
+}
+
+function showRoundResult({ answer, score, diff, rate }) {
+  $('rTitle').textContent = `ラウンド ${state.round} の結果`;
+  $('rScore').textContent = score;
+  $('rComment').textContent =
+    score >= 95 ? 'ぴったり！ 見事です' :
+    score >= 80 ? 'かなり近い！' :
+    score >= 50 ? 'いい線いっています' :
+    score > 0  ? 'もう少し！' : '残念…大きく外れました';
+  $('rDepth').textContent = `${state.depth} m`;
+  $('rAnswer').textContent = `${answer} m`;
+  $('rDiff').textContent = `${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${Math.abs(diff).toFixed(1).replace(/\.0$/, '')} m（${rate.toFixed(1)}%）`;
+  $('nextBtn').textContent = state.round >= ROUNDS ? '最終結果を見る' : '次のラウンドへ';
+  $('hudScore').textContent = state.total;
+  showScreen('screenResult');
+}
+
+function showFinal() {
+  $('fScore').textContent = state.total;
+  const t = state.total;
+  $('fComment').textContent =
+    t >= MAX_TOTAL * 0.9 ? '大海を知る蛙！ 見事な耳です' :
+    t >= MAX_TOTAL * 0.7 ? 'すばらしい耳をお持ちです' :
+    t >= MAX_TOTAL * 0.4 ?'なかなかの腕前。次はもっと近づけるはず' :
+               'もう一度挑戦してみましょう';
+  $('fTable').innerHTML = state.history.map((r, i) =>
+    `<tr><td>${i + 1}</td><td>${r.depth}m</td><td>${r.answer}m</td><td>${r.rate.toFixed(0)}%</td><td>${r.score}</td></tr>`
+  ).join('');
+  $('shareBtn').href = makeShareUrl(t);
+  resetRankForm();
+  countPlay('finished');  // 最後まで遊んだ回数 +1
+  showScreen('screenFinal');
+}
+
+/* =========================================================
+   Xでシェア
+   ========================================================= */
+function gameUrl() {
+  if (SHARE_URL) return SHARE_URL;
+  // ファイルを直接開いているとき（file://）はURLを付けない
+  return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+}
+function makeShareUrl(score) {
+  const p = new URLSearchParams();
+  p.set('text', `井戸の深さ当てゲームで${score}点！`);
+  const url = gameUrl();
+  if (url) p.set('url', url);
+  p.set('hashtags', '井の中の蛙');
+  return 'https://x.com/intent/tweet?' + p.toString();
+}
+
+/* =========================================================
+   ランキング（Firebase Firestore）
+   外部ライブラリを使わないよう、Firestore の REST API を fetch で呼び出す
+   ========================================================= */
+const NAME_MAX = 10;     // 名前の最大文字数
+const RANK_LIMIT = 20;   // 表示する順位の数
+const rankState = { submittedId: null, sending: false, from: 'screenFinal' };
+
+const firebaseReady = () => !!(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId);
+const firestoreBase = () =>
+  `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/(default)/documents`;
+
+// 名前を整える（前後の空白を取り、連続する空白は1つに、制御文字は除く）
+function cleanName(s) {
+  return s.replace(/[\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim();
+}
+const nameLength = (s) => Array.from(s).length;  // 絵文字なども1文字として数える
+
+// ランダムな文書ID（Firestore の自動IDと同じ20文字）
+function makeDocId() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const buf = new Uint8Array(20);
+  crypto.getRandomValues(buf);
+  return Array.from(buf, (b) => chars[b % chars.length]).join('');
+}
+
+// スコアを登録（新規作成のみ。作成日時はサーバーの時刻を使う）
+async function submitScore(name, score) {
+  const id = makeDocId();
+  const docName = `projects/${firebaseConfig.projectId}/databases/(default)/documents/scores/${id}`;
+  const body = {
+    writes: [{
+      update: { name: docName, fields: { name: { stringValue: name }, score: { integerValue: String(score) } } },
+      updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+      currentDocument: { exists: false },  // すでにある文書の上書きはしない
+    }],
+  };
+  const res = await fetch(`${firestoreBase()}:commit?key=${encodeURIComponent(firebaseConfig.apiKey)}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error('submit ' + res.status);
+  return id;
+}
+
+// 上位20位を取得
+async function fetchRanking() {
+  const body = {
+    structuredQuery: {
+      from: [{ collectionId: 'scores' }],
+      orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }],
+      limit: RANK_LIMIT,
+    },
+  };
+  const res = await fetch(`${firestoreBase()}:runQuery?key=${encodeURIComponent(firebaseConfig.apiKey)}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error('ranking ' + res.status);
+  const rows = await res.json();
+  return rows.filter((r) => r.document).map((r) => {
+    const f = r.document.fields || {};
+    return {
+      id: r.document.name.split('/').pop(),
+      name: (f.name && f.name.stringValue) || '',
+      score: Number((f.score && f.score.integerValue) || 0),
+      createdAt: (f.createdAt && f.createdAt.timestampValue) || '',
+    };
+  // 同じ点数なら先に登録した人が上
+  }).sort((a, b) => b.score - a.score || a.createdAt.localeCompare(b.createdAt));
+}
+
+/* =========================================================
+   プレイ回数のカウント（Firebase Firestore）
+   plays/inonakano-kawazu の started（はじめた回数）と
+   finished（3ラウンド最後まで遊んだ回数）を +1 する。
+   画面には表示しない。Firebase コンソールの Firestore で確認する。
+   ========================================================= */
+const PLAY_DOC_ID = 'inonakano-kawazu';
+// 自分のパソコンで動作確認しているときは数えない
+const isLocalTest = () => location.protocol === 'file:' ||
+  ['localhost', '127.0.0.1', '[::1]', ''].includes(location.hostname);
+
+function countPlay(field) {
+  if (!firebaseReady() || isLocalTest()) return;
+  const docName = `projects/${firebaseConfig.projectId}/databases/(default)/documents/plays/${PLAY_DOC_ID}`;
+  const body = {
+    writes: [{
+      transform: { document: docName, fieldTransforms: [{ fieldPath: field, increment: { integerValue: '1' } }] },
+    }],
+  };
+  // 失敗してもゲームには影響させない（keepalive：画面を閉じても送信を続ける）
+  fetch(`${firestoreBase()}:commit?key=${encodeURIComponent(firebaseConfig.apiKey)}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true,
+  }).catch(() => {});
+}
+
+function setRankMsg(text, kind) {
+  const m = $('rankMsg');
+  m.textContent = text;
+  m.className = 'rank-msg' + (kind ? ' ' + kind : '');
+}
+
+// 最終結果画面を開いたときの登録フォームの状態
+function resetRankForm() {
+  rankState.submittedId = null;
+  const ready = firebaseReady();
+  $('rankName').disabled = !ready;
+  $('rankSubmit').disabled = !ready;
+  $('rankSubmit').textContent = '送信';
+  setRankMsg(ready ? '' : 'ランキングは準備中です（Firebaseの設定が必要です）');
+}
+
+async function onRankSubmit(e) {
+  e.preventDefault();
+  if (rankState.sending || rankState.submittedId) return;
+  const name = cleanName($('rankName').value);
+  $('rankName').value = name;
+  if (nameLength(name) < 1) { setRankMsg('名前を入力してください', 'error'); return; }
+  if (nameLength(name) > NAME_MAX) { setRankMsg(`名前は${NAME_MAX}文字までです（今は${nameLength(name)}文字）`, 'error'); return; }
+  const score = state.total;
+  if (!Number.isInteger(score) || score < 0 || score > MAX_TOTAL) { setRankMsg('スコアが正しくありません', 'error'); return; }
+
+  rankState.sending = true;
+  $('rankSubmit').disabled = true;
+  setRankMsg('送信中…');
+  try {
+    rankState.submittedId = await submitScore(name, score);
+    try { localStorage.setItem('kawazuName', name); } catch (err) {}
+    $('rankName').disabled = true;
+    $('rankSubmit').textContent = '登録済み';
+    setRankMsg('登録しました！', 'ok');
+    openRanking('screenFinal');
+  } catch (err) {
+    $('rankSubmit').disabled = false;
+    setRankMsg('送信できませんでした。通信環境を確認して、もう一度お試しください', 'error');
+  } finally {
+    rankState.sending = false;
+  }
+}
+
+// ランキング画面を開いて表示
+async function openRanking(from) {
+  rankState.from = from;
+  $('rankList').innerHTML = '';
+  showScreen('screenRanking');
+  if (!firebaseReady()) {
+    $('rankStatus').textContent = 'ランキングは準備中です（Firebaseの設定が必要です）';
+    return;
+  }
+  $('rankStatus').textContent = '読み込み中…';
+  try {
+    const rows = await fetchRanking();
+    $('rankStatus').textContent = rows.length ? '' : 'まだ登録がありません。最初の1人になろう！';
+    const list = $('rankList');
+    rows.forEach((r, i) => {
+      // 名前は textContent で入れる（HTMLとして解釈させない）
+      const li = document.createElement('li');
+      if (r.id === rankState.submittedId) li.className = 'me';
+      const no = document.createElement('span'); no.className = 'rank-no'; no.textContent = i + 1;
+      const nm = document.createElement('span'); nm.className = 'rank-name'; nm.textContent = r.name;
+      const sc = document.createElement('span'); sc.className = 'rank-score'; sc.textContent = r.score + '点';
+      li.append(no, nm, sc);
+      list.appendChild(li);
+    });
+  } catch (err) {
+    $('rankStatus').textContent = 'ランキングを読み込めませんでした';
+  }
+}
+
+/* =========================================================
+   深さの入力（数字とスライダーを連動）
+   ========================================================= */
+function setAnswerValue(v) {
+  $('depthNum').value = v;
+  $('depthRange').value = clamp(v, MIN_D, MAX_D);
+}
+$('depthRange').addEventListener('input', () => {
+  $('depthNum').value = $('depthRange').value;
+  clearError();
+});
+$('depthNum').addEventListener('input', () => {
+  const v = Number($('depthNum').value);
+  if (Number.isFinite(v)) $('depthRange').value = clamp(v, MIN_D, MAX_D);
+  clearError();
+});
+$('depthNum').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !$('answerBtn').disabled) submitAnswer();
+});
+$('minusBtn').addEventListener('click', () => setAnswerValue(clamp(Math.round(Number($('depthNum').value) || 0) - 1, 1, 999)));
+$('plusBtn').addEventListener('click', () => setAnswerValue(clamp(Math.round(Number($('depthNum').value) || 0) + 1, 1, 999)));
+
+/* =========================================================
+   ボタンのイベント
+   ========================================================= */
+$('previewBtn').innerHTML = ICON_PLAY + '深さ20mの音を聞く';
+$('previewBtn').addEventListener('click', playPreview);
+// 「あそびかた」を開閉すると絵の大きさが変わるので描き直す
+$('homeBtn').addEventListener('click', onHomeClick);
+$('startBtn').addEventListener('click', () => {
+  cancelSounds();               // 試聴中の音は止める
+  ensureAudio(); // 最初の操作で音を有効化
+  startGame();
+});
+$('dropBtn').addEventListener('click', dropStone);
+$('answerBtn').addEventListener('click', submitAnswer);
+$('nextBtn').addEventListener('click', () => (state.round >= ROUNDS ? showFinal() : nextRound()));
+$('againBtn').addEventListener('click', startGame);
+$('rankForm').addEventListener('submit', onRankSubmit);
+$('rankName').addEventListener('input', () => { if ($('rankMsg').classList.contains('error')) setRankMsg(''); });
+$('showRankBtn').addEventListener('click', () => openRanking('screenFinal'));
+$('rankBackBtn').addEventListener('click', () => showScreen(rankState.from));
+// 前回登録した名前を入れておく
+try { const n = localStorage.getItem('kawazuName'); if (n) $('rankName').value = n; } catch (err) {}
+$('titleBtn').addEventListener('click', () => { pickTheme(); showScreen('screenTitle'); });
+
+window.addEventListener('resize', () => {
+  if ($('screenGame').classList.contains('active')) resizeCanvas();
+  if ($('screenTitle').classList.contains('active')) drawTitleScene();
+});
+// フォントが読み込まれたら描き直す（文字は使っていないが、レイアウト確定後に合わせる）
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawTitleScene());
+
+/* =========================================================
+   毎フレームの更新
+   ========================================================= */
+function frame(now) {
+  if ($('screenGame').classList.contains('active')) {
+    if (state.phase === 'falling' && performance.now() - state.dropPerf >= state.T * 1000) onHeard();
+    render(now);
+  } else if ($('screenTitle').classList.contains('active')) {
+    paintTitle(now);
+  }
+  requestAnimationFrame(frame);
+}
+
+pickTheme();
+drawTitleScene();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
